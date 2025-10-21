@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Jump Adventure</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='starGradient' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%23FFD700;stop-opacity:1' /%3E%3Cstop offset='50%25' style='stop-color:%23FFA500;stop-opacity:1' /%3E%3Cstop offset='100%25' style='stop-color:%23FF8C00;stop-opacity:1' /%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='20,4 23,13 32,13 25,19 28,28 20,23 12,28 15,19 8,13 17,13' fill='url(%23starGradient)' stroke='%23FFD700' stroke-width='1'/%3E%3Cpolygon points='20,8 21.5,12 25,12 22.5,14.5 23.5,18 20,16 16.5,18 17.5,14.5 15,12 18.5,12' fill='%23FFFF99' opacity='0.8'/%3E%3C/svg%3E">
+    <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(180deg, #87CEEB 0%, #98FB98 100%);
+        }
+
+        html {
+            height: 100%;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(180deg, #87CEEB 0%, #98FB98 100%);
+        }
+
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        #logo {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #logoText {
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.7);
+            font-family: 'Arial Black', Arial, sans-serif;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 10;
+        }
+
+        .control-btn {
+            width: 100px;
+            height: 60px;
+            border: none;
+            border-radius: 30px;
+            background: rgba(255,255,255,0.8);
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+            user-select: none;
+            touch-action: manipulation;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .control-btn:active {
+            transform: scale(0.95);
+            background: rgba(255,255,255,0.6);
+        }
+
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            z-index: 20;
+        }
+
+        #restartBtn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        @media (min-width: 768px) {
+            #controls {
+                display: none;
+            }
+            
+            #instructions {
+                position: absolute;
+                bottom: 20px;
+                right: 20px;
+                color: white;
+                text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+                text-align: right;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="ui">
+            <div>Score: <span id="score">0</span></div>
+            <div>Distance: <span id="distance">0</span>m</div>
+        </div>
+
+        <div id="logo">
+            <svg width="40" height="40" viewBox="0 0 40 40">
+                <!-- Star logo with gradient -->
+                <defs>
+                    <linearGradient id="starGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" style="stop-color:#FFD700;stop-opacity:1" />
+                        <stop offset="50%" style="stop-color:#FFA500;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#FF8C00;stop-opacity:1" />
+                    </linearGradient>
+                    <filter id="glow">
+                        <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                        <feMerge> 
+                            <feMergeNode in="coloredBlur"/>
+                            <feMergeNode in="SourceGraphic"/>
+                        </feMerge>
+                    </filter>
+                </defs>
+                <!-- Outer glow -->
+                <polygon points="20,2 24,14 36,14 27,22 31,34 20,26 9,34 13,22 4,14 16,14" 
+                         fill="rgba(255,215,0,0.3)" stroke="rgba(255,215,0,0.5)" stroke-width="2"/>
+                <!-- Main star -->
+                <polygon points="20,4 23,13 32,13 25,19 28,28 20,23 12,28 15,19 8,13 17,13" 
+                         fill="url(#starGradient)" filter="url(#glow)" stroke="#FFD700" stroke-width="1"/>
+                <!-- Inner highlight -->
+                <polygon points="20,8 21.5,12 25,12 22.5,14.5 23.5,18 20,16 16.5,18 17.5,14.5 15,12 18.5,12" 
+                         fill="#FFFF99" opacity="0.8"/>
+            </svg>
+            <div id="logoText">SUPER JUMP</div>
+        </div>
+
+        <div id="controls">
+            <button class="control-btn" id="jumpBtn">JUMP</button>
+        </div>
+
+        <div id="instructions" style="display: none;">
+        </div>
+
+        <div id="gameOver">
+            <h2>Game Over!</h2>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <p>Distance Traveled: <span id="finalDistance">0</span>m</p>
+            <button id="restartBtn">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        class MarioGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.setupCanvas();
+                
+                this.gameState = 'playing';
+                this.score = 0;
+                this.distance = 0;
+                this.camera = { x: 0, y: 0 };
+                
+                this.player = {
+                    x: 100,
+                    y: 300,
+                    width: 32,
+                    height: 32,
+                    velX: 0,
+                    velY: 0,
+                    speed: 5,
+                    jumpPower: 15,
+                    onGround: false,
+                    color: '#FF6B6B'
+                };
+
+                this.platforms = [];
+                this.enemies = [];
+                this.coins = [];
+                this.obstacles = [];
+                this.particles = [];
+                
+                this.keys = {};
+                this.lastPlatformX = 0;
+                this.lastEnemySpawn = 0;
+                this.lastCoinSpawn = 0;
+                this.lastObstacleSpawn = 0;
+                
+                this.setupControls();
+                this.generateInitialWorld();
+                this.gameLoop();
+            }
+
+            setupCanvas() {
+                const resize = () => {
+                    this.canvas.width = window.innerWidth;
+                    this.canvas.height = window.innerHeight;
+                };
+                resize();
+                window.addEventListener('resize', resize);
+                
+                // Show appropriate controls
+                if (window.innerWidth >= 768) {
+                    document.getElementById('instructions').style.display = 'block';
+                }
+            }
+
+            setupControls() {
+                // Keyboard controls
+                window.addEventListener('keydown', (e) => {
+                    this.keys[e.code] = true;
+                    this.keys[e.key] = true;
+                    if (e.code === 'Space' || e.key === ' ') {
+                        e.preventDefault();
+                    }
+                });
+                
+                window.addEventListener('keyup', (e) => {
+                    this.keys[e.code] = false;
+                    this.keys[e.key] = false;
+                });
+
+                // Touch controls
+                const jumpBtn = document.getElementById('jumpBtn');
+
+                jumpBtn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    this.jump();
+                });
+
+                // Also support mouse clicks on jump button
+                jumpBtn.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    this.jump();
+                });
+
+                // Restart button
+                document.getElementById('restartBtn').addEventListener('click', () => {
+                    this.restart();
+                });
+            }
+
+            generateInitialWorld() {
+                // Ground platforms
+                for (let x = 0; x < 2000; x += 100) {
+                    this.platforms.push({
+                        x: x,
+                        y: this.canvas.height - 50,
+                        width: 100,
+                        height: 50,
+                        color: '#8B4513'
+                    });
+                }
+                this.lastPlatformX = 2000;
+            }
+
+            generateWorld() {
+                const playerX = this.player.x;
+                const generateDistance = 1000;
+                const difficultyLevel = Math.floor(this.distance / 2000); // Difficulty increases every 2000m (much slower)
+
+                // Generate platforms with gentler difficulty
+                while (this.lastPlatformX < playerX + generateDistance) {
+                    const baseGap = 60 + difficultyLevel * 5; // Much smaller gaps
+                    const gap = Math.random() * (60 + difficultyLevel * 8) + baseGap;
+                    const height = Math.random() * (60 + difficultyLevel * 5) + 60;
+                    const y = this.canvas.height - height;
+                    
+                    // Sometimes create floating platforms at much higher difficulty
+                    if (difficultyLevel > 6 && Math.random() < 0.15) {
+                        const floatingY = this.canvas.height - 180 - Math.random() * 60;
+                        this.platforms.push({
+                            x: this.lastPlatformX + gap,
+                            y: floatingY,
+                            width: Math.random() * 80 + 100,
+                            height: 20,
+                            color: '#8B4513'
+                        });
+                    }
+                    
+                    this.platforms.push({
+                        x: this.lastPlatformX + gap,
+                        y: y,
+                        width: Math.random() * (80 - difficultyLevel * 2) + 150, // Much larger platforms
+                        height: height,
+                        color: '#8B4513'
+                    });
+                    
+                    this.lastPlatformX += gap + 120;
+                }
+
+                // Generate enemies with gentler spawn rates
+                const enemySpawnRate = Math.max(500 - difficultyLevel * 10, 350);
+                if (playerX > this.lastEnemySpawn + enemySpawnRate) {
+                    const enemyCount = Math.min(1 + Math.floor(difficultyLevel / 5), 2); // Fewer enemies
+                    
+                    for (let i = 0; i < enemyCount; i++) {
+                        const enemyType = Math.random();
+                        let enemy;
+                        
+                        if (enemyType < 0.6) {
+                            // Regular Goomba
+                            enemy = {
+                                type: 'goomba',
+                                x: playerX + 600 + Math.random() * 300 + i * 100,
+                                y: this.canvas.height - 100,
+                                width: 24,
+                                height: 24,
+                                velX: -1 - difficultyLevel * 0.1,
+                                color: '#FF4444',
+                                ai: 'patrol',
+                                patrolDistance: 80,
+                                startX: 0
+                            };
+                            enemy.startX = enemy.x;
+                        } else if (enemyType < 0.8) {
+                            // Flying enemy (Koopa)
+                            enemy = {
+                                type: 'koopa',
+                                x: playerX + 600 + Math.random() * 300 + i * 120,
+                                y: this.canvas.height - 180 - Math.random() * 80,
+                                width: 28,
+                                height: 28,
+                                velX: -1.2 - difficultyLevel * 0.08,
+                                velY: Math.sin(Date.now() * 0.01) * 2,
+                                color: '#00AA00',
+                                ai: 'fly',
+                                waveAmplitude: 40,
+                                waveSpeed: 0.04
+                            };
+                        } else {
+                            // Chasing enemy (appears at much higher difficulty)
+                            if (difficultyLevel > 8) {
+                                enemy = {
+                                    type: 'chaser',
+                                    x: playerX + 700 + Math.random() * 200,
+                                    y: this.canvas.height - 100,
+                                    width: 30,
+                                    height: 30,
+                                    velX: -1,
+                                    color: '#AA0000',
+                                    ai: 'chase',
+                                    chaseSpeed: 0.8 + difficultyLevel * 0.05
+                                };
+                            } else {
+                                continue; // Skip this enemy at low difficulty
+                            }
+                        }
+                        
+                        this.enemies.push(enemy);
+                    }
+                    this.lastEnemySpawn = playerX;
+                }
+
+                // Generate coins in more challenging positions
+                if (playerX > this.lastCoinSpawn + 150) {
+                    const coinCount = Math.random() < 0.7 ? 1 : Math.min(3, 1 + difficultyLevel);
+                    
+                    for (let i = 0; i < coinCount; i++) {
+                        let coinX, coinY;
+                        
+                        if (Math.random() < 0.6) {
+                            // Platform coins
+                            const platform = this.platforms[Math.floor(Math.random() * Math.min(10, this.platforms.length))];
+                            if (platform) {
+                                coinX = platform.x + Math.random() * platform.width;
+                                coinY = platform.y - 40;
+                            }
+                        } else {
+                            // Floating coins (more challenging)
+                            coinX = playerX + 400 + Math.random() * 400;
+                            coinY = this.canvas.height - 150 - Math.random() * 200;
+                        }
+                        
+                        if (coinX && coinY) {
+                            this.coins.push({
+                                x: coinX + i * 30,
+                                y: coinY,
+                                width: 20,
+                                height: 20,
+                                collected: false,
+                                bounce: Math.random() * Math.PI * 2
+                            });
+                        }
+                    }
+                    this.lastCoinSpawn = playerX;
+                }
+
+                // Generate fewer obstacles
+                const obstacleSpawnRate = Math.max(600 - difficultyLevel * 20, 400);
+                if (playerX > this.lastObstacleSpawn + obstacleSpawnRate) {
+                    const patternType = Math.random();
+                    
+                    if (patternType < 0.3) {
+                        // Smaller spike field pattern
+                        const spikeCount = 1 + Math.floor(difficultyLevel / 5);
+                        for (let i = 0; i < spikeCount; i++) {
+                            this.obstacles.push({
+                                type: 'spikes',
+                                x: playerX + 500 + i * 100,
+                                y: this.canvas.height - 80,
+                                width: 50,
+                                height: 30,
+                                canJumpThrough: false
+                            });
+                        }
+                    } else if (patternType < 0.5) {
+                        // Simpler pipe pattern
+                        const pipeCount = 1 + Math.floor(difficultyLevel / 4);
+                        for (let i = 0; i < pipeCount; i++) {
+                            const pipeHeight = 70 + Math.random() * 60;
+                            this.obstacles.push({
+                                type: 'pipe',
+                                x: playerX + 500 + i * 200,
+                                y: this.canvas.height - pipeHeight,
+                                width: 40,
+                                height: pipeHeight,
+                                canJumpThrough: false
+                            });
+                        }
+                    } else if (patternType < 0.7) {
+                        // Fewer, slower fireballs
+                        const fireballCount = 1 + Math.floor(difficultyLevel / 2);
+                        for (let i = 0; i < fireballCount; i++) {
+                            this.obstacles.push({
+                                type: 'fireball',
+                                x: playerX + 500 + i * 150,
+                                y: this.canvas.height - 180 - Math.random() * 100,
+                                width: 24,
+                                height: 24,
+                                velX: -1.2 - Math.random() * 0.5,
+                                velY: (Math.random() - 0.5) * 3,
+                                canJumpThrough: true,
+                                bounceCount: 0,
+                                maxBounces: 2 + Math.floor(difficultyLevel / 2)
+                            });
+                        }
+                    } else {
+                        // Moving platform trap (very high difficulty only)
+                        if (difficultyLevel > 8) {
+                            this.obstacles.push({
+                                type: 'movingPlatform',
+                                x: playerX + 600,
+                                y: this.canvas.height - 150,
+                                width: 80,
+                                height: 20,
+                                velX: 0,
+                                velY: 2,
+                                canJumpThrough: false,
+                                moveRange: 100,
+                                startY: this.canvas.height - 150
+                            });
+                            
+                            // Add spikes below moving platform
+                            this.obstacles.push({
+                                type: 'spikes',
+                                x: playerX + 550,
+                                y: this.canvas.height - 80,
+                                width: 180,
+                                height: 30,
+                                canJumpThrough: false
+                            });
+                        }
+                    }
+                    
+                    this.lastObstacleSpawn = playerX;
+                }
+
+                // Clean up old objects
+                this.platforms = this.platforms.filter(p => p.x > playerX - 500);
+                this.enemies = this.enemies.filter(e => e.x > playerX - 500);
+                this.coins = this.coins.filter(c => c.x > playerX - 500);
+                this.obstacles = this.obstacles.filter(o => o.x > playerX - 500);
+            }
+
+            jump() {
+                if (this.gameState === 'playing' && this.player.onGround) {
+                    this.player.velY = -this.player.jumpPower;
+                    this.player.onGround = false;
+                }
+            }
+
+            handleInput() {
+                if (this.gameState !== 'playing') return;
+
+                // Auto-run forward
+                this.player.velX = this.player.speed;
+
+                // Jumping
+                if ((this.keys['Space'] || this.keys[' '] || this.keys['ArrowUp'] || this.keys['KeyW']) && this.player.onGround) {
+                    this.jump();
+                }
+            }
+
+            updatePlayer() {
+                // Apply gravity
+                this.player.velY += 0.8;
+                
+                // Update position
+                this.player.x += this.player.velX;
+                this.player.y += this.player.velY;
+
+                // Platform collision
+                this.player.onGround = false;
+                for (let platform of this.platforms) {
+                    if (this.player.x < platform.x + platform.width &&
+                        this.player.x + this.player.width > platform.x &&
+                        this.player.y < platform.y + platform.height &&
+                        this.player.y + this.player.height > platform.y) {
+                        
+                        if (this.player.velY > 0 && this.player.y < platform.y) {
+                            this.player.y = platform.y - this.player.height;
+                            this.player.velY = 0;
+                            this.player.onGround = true;
+                        }
+                    }
+                }
+
+                // Death condition
+                if (this.player.y > this.canvas.height + 100) {
+                    this.gameOver();
+                }
+
+                // Update camera
+                this.camera.x = this.player.x - this.canvas.width / 3;
+                
+                // Update distance
+                this.distance = Math.floor(this.player.x / 10);
+            }
+
+            updateEnemies() {
+                for (let i = this.enemies.length - 1; i >= 0; i--) {
+                    const enemy = this.enemies[i];
+                    
+                    // Update enemy behavior based on type
+                    if (enemy.ai === 'patrol') {
+                        // Patrol back and forth
+                        enemy.x += enemy.velX;
+                        if (Math.abs(enemy.x - enemy.startX) > enemy.patrolDistance) {
+                            enemy.velX *= -1;
+                        }
+                    } else if (enemy.ai === 'fly') {
+                        // Flying wave pattern
+                        enemy.x += enemy.velX;
+                        enemy.y += Math.sin(enemy.x * enemy.waveSpeed) * 2;
+                    } else if (enemy.ai === 'chase') {
+                        // Chase the player
+                        const playerDistance = this.player.x - enemy.x;
+                        if (Math.abs(playerDistance) < 400) { // Only chase if player is close
+                            if (playerDistance > 0) {
+                                enemy.velX = Math.min(enemy.chaseSpeed, enemy.velX + 0.1);
+                            } else {
+                                enemy.velX = Math.max(-enemy.chaseSpeed, enemy.velX - 0.1);
+                            }
+                        }
+                        enemy.x += enemy.velX;
+                    } else {
+                        // Default movement
+                        enemy.x += enemy.velX;
+                    }
+                    
+                    // Keep enemies on platforms (basic ground collision)
+                    if (enemy.type !== 'koopa') { // Flying enemies don't need ground collision
+                        for (let platform of this.platforms) {
+                            if (enemy.x < platform.x + platform.width &&
+                                enemy.x + enemy.width > platform.x &&
+                                enemy.y + enemy.height > platform.y &&
+                                enemy.y < platform.y + platform.height) {
+                                enemy.y = platform.y - enemy.height;
+                                break;
+                            }
+                        }
+                    }
+                    
+                    // Enemy collision with player
+                    if (this.player.x < enemy.x + enemy.width &&
+                        this.player.x + this.player.width > enemy.x &&
+                        this.player.y < enemy.y + enemy.height &&
+                        this.player.y + this.player.height > enemy.y) {
+                        
+                        if (this.player.velY > 0 && this.player.y < enemy.y - 5) {
+                            // Jump on enemy
+                            this.enemies.splice(i, 1);
+                            this.player.velY = -12;
+                            this.score += enemy.type === 'chaser' ? 200 : (enemy.type === 'koopa' ? 150 : 100);
+                            this.createParticles(enemy.x, enemy.y, '#FFD700');
+                        } else {
+                            // Hit by enemy
+                            this.gameOver();
+                        }
+                    }
+                }
+            }
+
+            updateCoins() {
+                for (let coin of this.coins) {
+                    coin.bounce += 0.1;
+                    
+                    // Coin collision
+                    if (!coin.collected &&
+                        this.player.x < coin.x + coin.width &&
+                        this.player.x + this.player.width > coin.x &&
+                        this.player.y < coin.y + coin.height &&
+                        this.player.y + this.player.height > coin.y) {
+                        
+                        coin.collected = true;
+                        this.score += 50;
+                        this.createParticles(coin.x, coin.y, '#FFD700', 'star');
+                    }
+                }
+                
+                this.coins = this.coins.filter(c => !c.collected);
+            }
+
+            updateParticles() {
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const particle = this.particles[i];
+                    particle.x += particle.velX;
+                    particle.y += particle.velY;
+                    particle.velY += 0.3;
+                    particle.life--;
+                    
+                    if (particle.life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+            }
+
+            createParticles(x, y, color, type = 'normal') {
+                for (let i = 0; i < 8; i++) {
+                    this.particles.push({
+                        x: x,
+                        y: y,
+                        velX: (Math.random() - 0.5) * 10,
+                        velY: Math.random() * -8 - 2,
+                        color: color,
+                        type: type,
+                        life: 30
+                    });
+                }
+            }
+
+            drawMario(x, y, width, height) {
+                const ctx = this.ctx;
+                
+                // Mario's hat (red)
+                ctx.fillStyle = '#FF0000';
+                ctx.fillRect(x + 4, y, width - 8, height * 0.4);
+                
+                // Mario's face (peach)
+                ctx.fillStyle = '#FFDBAC';
+                ctx.fillRect(x + 2, y + height * 0.3, width - 4, height * 0.4);
+                
+                // Mario's overalls (blue)
+                ctx.fillStyle = '#0066FF';
+                ctx.fillRect(x, y + height * 0.6, width, height * 0.4);
+                
+                // Mario's shirt (red)
+                ctx.fillStyle = '#FF0000';
+                ctx.fillRect(x + 4, y + height * 0.5, width - 8, height * 0.3);
+                
+                // Mario's mustache (brown)
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(x + 8, y + height * 0.45, width - 16, 4);
+                
+                // Mario's eyes (black dots)
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(x + 6, y + height * 0.35, 3, 3);
+                ctx.fillRect(x + width - 9, y + height * 0.35, 3, 3);
+                
+                // Mario's buttons (yellow)
+                ctx.fillStyle = '#FFD700';
+                ctx.fillRect(x + width/2 - 2, y + height * 0.55, 4, 4);
+                ctx.fillRect(x + width/2 - 2, y + height * 0.7, 4, 4);
+            }
+
+            drawGoomba(x, y, width, height) {
+                const ctx = this.ctx;
+                
+                // Body (brown)
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(x, y + height * 0.3, width, height * 0.7);
+                
+                // Head (darker brown)
+                ctx.fillStyle = '#654321';
+                ctx.fillRect(x + 2, y, width - 4, height * 0.5);
+                
+                // Eyes (white)
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(x + 4, y + height * 0.15, 4, 4);
+                ctx.fillRect(x + width - 8, y + height * 0.15, 4, 4);
+                
+                // Pupils (black)
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(x + 5, y + height * 0.16, 2, 2);
+                ctx.fillRect(x + width - 7, y + height * 0.16, 2, 2);
+                
+                // Eyebrows (angry)
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(x + 3, y + height * 0.1, 6, 2);
+                ctx.fillRect(x + width - 9, y + height * 0.1, 6, 2);
+                
+                // Feet
+                ctx.fillStyle = '#654321';
+                ctx.fillRect(x - 2, y + height - 4, 6, 4);
+                ctx.fillRect(x + width - 4, y + height - 4, 6, 4);
+            }
+
+            drawKoopa(x, y, width, height) {
+                const ctx = this.ctx;
+                
+                // Shell (green with pattern)
+                ctx.fillStyle = '#228B22';
+                ctx.fillRect(x + 2, y + height * 0.2, width - 4, height * 0.6);
+                
+                // Shell pattern
+                ctx.fillStyle = '#32CD32';
+                ctx.fillRect(x + 4, y + height * 0.25, width - 8, 3);
+                ctx.fillRect(x + 6, y + height * 0.4, width - 12, 3);
+                ctx.fillRect(x + 4, y + height * 0.55, width - 8, 3);
+                
+                // Head (yellow-green)
+                ctx.fillStyle = '#9ACD32';
+                ctx.fillRect(x + 6, y, width - 12, height * 0.3);
+                
+                // Eyes (black)
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(x + 8, y + height * 0.08, 2, 3);
+                ctx.fillRect(x + width - 10, y + height * 0.08, 2, 3);
+                
+                // Beak (orange)
+                ctx.fillStyle = '#FF8C00';
+                ctx.fillRect(x + width/2 - 1, y + height * 0.15, 2, 3);
+                
+                // Wings (if flying)
+                ctx.fillStyle = '#FFFF99';
+                ctx.fillRect(x - 2, y + height * 0.3, 4, height * 0.2);
+                ctx.fillRect(x + width - 2, y + height * 0.3, 4, height * 0.2);
+                
+                // Feet
+                ctx.fillStyle = '#FF8C00';
+                ctx.fillRect(x + 4, y + height - 4, 4, 4);
+                ctx.fillRect(x + width - 8, y + height - 4, 4, 4);
+            }
+
+            drawChaser(x, y, width, height) {
+                const ctx = this.ctx;
+                
+                // Body (dark red)
+                ctx.fillStyle = '#8B0000';
+                ctx.fillRect(x, y + height * 0.2, width, height * 0.8);
+                
+                // Head (red)
+                ctx.fillStyle = '#DC143C';
+                ctx.fillRect(x + 2, y, width - 4, height * 0.4);
+                
+                // Angry eyes (glowing red)
+                ctx.fillStyle = '#FF0000';
+                ctx.fillRect(x + 4, y + height * 0.1, 6, 4);
+                ctx.fillRect(x + width - 10, y + height * 0.1, 6, 4);
+                
+                // Eye glow effect
+                ctx.fillStyle = '#FFFF00';
+                ctx.fillRect(x + 6, y + height * 0.11, 2, 2);
+                ctx.fillRect(x + width - 8, y + height * 0.11, 2, 2);
+                
+                // Spikes on back
+                ctx.fillStyle = '#2F4F4F';
+                for (let i = 0; i < width - 8; i += 6) {
+                    ctx.beginPath();
+                    ctx.moveTo(x + 4 + i, y + height * 0.2);
+                    ctx.lineTo(x + 7 + i, y + height * 0.05);
+                    ctx.lineTo(x + 10 + i, y + height * 0.2);
+                    ctx.fill();
+                }
+                
+                // Claws
+                ctx.fillStyle = '#2F4F4F';
+                ctx.fillRect(x - 2, y + height - 6, 4, 6);
+                ctx.fillRect(x + width - 2, y + height - 6, 4, 6);
+                
+                // Motion lines (to show speed)
+                ctx.fillStyle = 'rgba(255, 0, 0, 0.3)';
+                for (let i = 0; i < 3; i++) {
+                    ctx.fillRect(x - 10 - i * 8, y + height * 0.3 + i * 4, 6, 2);
+                }
+            }
+
+            drawCoin(x, y, width, height, bounce) {
+                const ctx = this.ctx;
+                const centerX = x + width / 2;
+                const centerY = y + height / 2 + bounce;
+                
+                // Outer circle (gold)
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, width / 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Inner circle (darker gold)
+                ctx.fillStyle = '#FFA500';
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, width / 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Shine effect
+                ctx.fillStyle = '#FFFF99';
+                ctx.beginPath();
+                ctx.arc(centerX - 3, centerY - 3, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            render() {
+                // Clear canvas with gradient background
+                const gradient = this.ctx.createLinearGradient(0, 0, 0, this.canvas.height);
+                gradient.addColorStop(0, '#87CEEB');
+                gradient.addColorStop(1, '#98FB98');
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // Draw clouds
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                for (let i = 0; i < 5; i++) {
+                    const cloudX = (this.camera.x * 0.3 + i * 300) % (this.canvas.width + 100);
+                    const cloudY = 50 + i * 30;
+                    this.ctx.beginPath();
+                    this.ctx.arc(cloudX, cloudY, 20, 0, Math.PI * 2);
+                    this.ctx.arc(cloudX + 25, cloudY, 25, 0, Math.PI * 2);
+                    this.ctx.arc(cloudX + 50, cloudY, 20, 0, Math.PI * 2);
+                    this.ctx.fill();
+                }
+
+                // Save context for camera
+                this.ctx.save();
+                this.ctx.translate(-this.camera.x, -this.camera.y);
+
+                // Draw platforms with better graphics
+                for (let platform of this.platforms) {
+                    // Platform base (brown)
+                    this.ctx.fillStyle = '#8B4513';
+                    this.ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+                    
+                    // Platform top (grass)
+                    this.ctx.fillStyle = '#228B22';
+                    this.ctx.fillRect(platform.x, platform.y, platform.width, 10);
+                    
+                    // Grass details
+                    this.ctx.fillStyle = '#32CD32';
+                    for (let i = 0; i < platform.width; i += 15) {
+                        this.ctx.fillRect(platform.x + i, platform.y - 3, 2, 6);
+                        this.ctx.fillRect(platform.x + i + 5, platform.y - 2, 2, 4);
+                        this.ctx.fillRect(platform.x + i + 10, platform.y - 4, 2, 7);
+                    }
+                    
+                    // Platform edge highlights
+                    this.ctx.fillStyle = '#A0522D';
+                    this.ctx.fillRect(platform.x, platform.y + 10, platform.width, 2);
+                    this.ctx.fillRect(platform.x, platform.y, 2, platform.height);
+                    this.ctx.fillRect(platform.x + platform.width - 2, platform.y, 2, platform.height);
+                }
+
+                // Draw coins with better graphics
+                for (let coin of this.coins) {
+                    const bounce = Math.sin(coin.bounce) * 5;
+                    this.drawCoin(coin.x, coin.y, coin.width, coin.height, bounce);
+                }
+
+                // Draw enemies with better graphics
+                for (let enemy of this.enemies) {
+                    if (enemy.type === 'goomba') {
+                        this.drawGoomba(enemy.x, enemy.y, enemy.width, enemy.height);
+                    } else if (enemy.type === 'koopa') {
+                        this.drawKoopa(enemy.x, enemy.y, enemy.width, enemy.height);
+                    } else if (enemy.type === 'chaser') {
+                        this.drawChaser(enemy.x, enemy.y, enemy.width, enemy.height);
+                    }
+                }
+
+                // Draw obstacles
+                for (let obstacle of this.obstacles) {
+                    if (obstacle.type === 'pipe') {
+                        // Pipe body (green)
+                        this.ctx.fillStyle = '#228B22';
+                        this.ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+                        
+                        // Pipe top (darker green)
+                        this.ctx.fillStyle = '#006400';
+                        this.ctx.fillRect(obstacle.x - 4, obstacle.y, obstacle.width + 8, 20);
+                        
+                        // Pipe highlights
+                        this.ctx.fillStyle = '#32CD32';
+                        this.ctx.fillRect(obstacle.x + 2, obstacle.y + 20, 4, obstacle.height - 20);
+                        
+                        // Pipe shadow
+                        this.ctx.fillStyle = '#1F5F1F';
+                        this.ctx.fillRect(obstacle.x + obstacle.width - 4, obstacle.y + 20, 4, obstacle.height - 20);
+                    } else if (obstacle.type === 'spikes') {
+                        // Spike base
+                        this.ctx.fillStyle = '#696969';
+                        this.ctx.fillRect(obstacle.x, obstacle.y + obstacle.height - 10, obstacle.width, 10);
+                        
+                        // Individual spikes with metallic effect
+                        this.ctx.fillStyle = '#2F4F4F';
+                        for (let i = 0; i < obstacle.width; i += 12) {
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(obstacle.x + i, obstacle.y + obstacle.height - 10);
+                            this.ctx.lineTo(obstacle.x + i + 6, obstacle.y);
+                            this.ctx.lineTo(obstacle.x + i + 12, obstacle.y + obstacle.height - 10);
+                            this.ctx.fill();
+                            
+                            // Spike highlight
+                            this.ctx.fillStyle = '#708090';
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(obstacle.x + i + 1, obstacle.y + obstacle.height - 10);
+                            this.ctx.lineTo(obstacle.x + i + 6, obstacle.y + 2);
+                            this.ctx.lineTo(obstacle.x + i + 4, obstacle.y + obstacle.height - 10);
+                            this.ctx.fill();
+                            this.ctx.fillStyle = '#2F4F4F';
+                        }
+                    } else if (obstacle.type === 'fireball') {
+                        // Enhanced fireball with trail effect
+                        const flicker = Math.sin(Date.now() * 0.02) * 0.3 + 0.7;
+                        const centerX = obstacle.x + obstacle.width/2;
+                        const centerY = obstacle.y + obstacle.height/2;
+                        
+                        // Fire trail
+                        this.ctx.fillStyle = `rgba(255, 100, 0, 0.3)`;
+                        this.ctx.beginPath();
+                        this.ctx.arc(centerX - 8, centerY, obstacle.width/3, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        
+                        // Outer fire (red-orange)
+                        this.ctx.fillStyle = `rgba(255, ${Math.floor(69 * flicker)}, 0, ${flicker})`;
+                        this.ctx.beginPath();
+                        this.ctx.arc(centerX, centerY, obstacle.width/2, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        
+                        // Inner fire (yellow)
+                        this.ctx.fillStyle = `rgba(255, 255, 0, ${flicker * 0.8})`;
+                        this.ctx.beginPath();
+                        this.ctx.arc(centerX, centerY, obstacle.width/3, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        
+                        // Core (white)
+                        this.ctx.fillStyle = `rgba(255, 255, 255, ${flicker * 0.6})`;
+                        this.ctx.beginPath();
+                        this.ctx.arc(centerX, centerY, obstacle.width/6, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    } else if (obstacle.type === 'movingPlatform') {
+                        // Moving platform with mechanical look
+                        this.ctx.fillStyle = '#4682B4';
+                        this.ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+                        
+                        // Platform edges
+                        this.ctx.fillStyle = '#87CEEB';
+                        this.ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, 4);
+                        this.ctx.fillRect(obstacle.x, obstacle.y + obstacle.height - 4, obstacle.width, 4);
+                        
+                        // Mechanical details
+                        this.ctx.fillStyle = '#2F4F4F';
+                        for (let i = 0; i < obstacle.width; i += 20) {
+                            this.ctx.fillRect(obstacle.x + i + 8, obstacle.y + 6, 4, obstacle.height - 12);
+                        }
+                    }
+                }
+
+                // Draw player (Mario)
+                this.drawMario(this.player.x, this.player.y, this.player.width, this.player.height);
+
+                // Draw particles with better effects
+                for (let particle of this.particles) {
+                    this.ctx.fillStyle = particle.color;
+                    this.ctx.globalAlpha = particle.life / 30;
+                    
+                    if (particle.type === 'star') {
+                        // Star particle
+                        const size = 4;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(particle.x, particle.y - size);
+                        this.ctx.lineTo(particle.x + size * 0.3, particle.y - size * 0.3);
+                        this.ctx.lineTo(particle.x + size, particle.y);
+                        this.ctx.lineTo(particle.x + size * 0.3, particle.y + size * 0.3);
+                        this.ctx.lineTo(particle.x, particle.y + size);
+                        this.ctx.lineTo(particle.x - size * 0.3, particle.y + size * 0.3);
+                        this.ctx.lineTo(particle.x - size, particle.y);
+                        this.ctx.lineTo(particle.x - size * 0.3, particle.y - size * 0.3);
+                        this.ctx.closePath();
+                        this.ctx.fill();
+                    } else {
+                        // Regular particle
+                        this.ctx.fillRect(particle.x, particle.y, 4, 4);
+                    }
+                }
+                this.ctx.globalAlpha = 1;
+
+                // Restore context
+                this.ctx.restore();
+
+                // Update UI
+                document.getElementById('score').textContent = this.score;
+                document.getElementById('distance').textContent = this.distance;
+            }
+
+            gameOver() {
+                this.gameState = 'gameOver';
+                document.getElementById('finalScore').textContent = this.score;
+                document.getElementById('finalDistance').textContent = this.distance;
+                document.getElementById('gameOver').style.display = 'block';
+            }
+
+            restart() {
+                this.gameState = 'playing';
+                this.score = 0;
+                this.distance = 0;
+                this.camera = { x: 0, y: 0 };
+                
+                this.player = {
+                    x: 100,
+                    y: 300,
+                    width: 32,
+                    height: 32,
+                    velX: 0,
+                    velY: 0,
+                    speed: 5,
+                    jumpPower: 15,
+                    onGround: false,
+                    color: '#FF6B6B'
+                };
+
+                this.platforms = [];
+                this.enemies = [];
+                this.coins = [];
+                this.obstacles = [];
+                this.particles = [];
+                this.lastPlatformX = 0;
+                this.lastEnemySpawn = 0;
+                this.lastCoinSpawn = 0;
+                this.lastObstacleSpawn = 0;
+                
+                this.generateInitialWorld();
+                document.getElementById('gameOver').style.display = 'none';
+            }
+
+            updateObstacles() {
+                for (let i = this.obstacles.length - 1; i >= 0; i--) {
+                    const obstacle = this.obstacles[i];
+                    
+                    // Update moving obstacles
+                    if (obstacle.type === 'fireball') {
+                        obstacle.x += obstacle.velX;
+                        obstacle.y += obstacle.velY;
+                        
+                        // Enhanced fireball physics with platform bouncing
+                        let hitPlatform = false;
+                        for (let platform of this.platforms) {
+                            if (obstacle.x < platform.x + platform.width &&
+                                obstacle.x + obstacle.width > platform.x &&
+                                obstacle.y + obstacle.height > platform.y &&
+                                obstacle.y < platform.y + platform.height) {
+                                
+                                if (obstacle.velY > 0) {
+                                    obstacle.y = platform.y - obstacle.height;
+                                    obstacle.velY = -Math.abs(obstacle.velY) * 0.8; // Bounce with energy loss
+                                    obstacle.bounceCount++;
+                                    hitPlatform = true;
+                                    this.createParticles(obstacle.x, obstacle.y, '#FF4500');
+                                }
+                            }
+                        }
+                        
+                        // Gravity for fireballs
+                        if (!hitPlatform) {
+                            obstacle.velY += 0.3;
+                        }
+                        
+                        // Remove fireball if it bounced too many times or fell too far
+                        if (obstacle.bounceCount > obstacle.maxBounces || obstacle.y > this.canvas.height + 100) {
+                            this.obstacles.splice(i, 1);
+                            continue;
+                        }
+                        
+                        // Bounce off screen edges
+                        if (obstacle.y < 50) {
+                            obstacle.velY = Math.abs(obstacle.velY);
+                        }
+                    } else if (obstacle.type === 'movingPlatform') {
+                        // Moving platform logic
+                        obstacle.y += obstacle.velY;
+                        
+                        // Reverse direction at limits
+                        if (obstacle.y > obstacle.startY + obstacle.moveRange || obstacle.y < obstacle.startY - obstacle.moveRange) {
+                            obstacle.velY *= -1;
+                        }
+                        
+                        // Check if player is on moving platform
+                        if (this.player.x < obstacle.x + obstacle.width &&
+                            this.player.x + this.player.width > obstacle.x &&
+                            this.player.y + this.player.height > obstacle.y &&
+                            this.player.y + this.player.height < obstacle.y + obstacle.height + 10 &&
+                            this.player.velY >= 0) {
+                            
+                            this.player.y = obstacle.y - this.player.height;
+                            this.player.velY = 0;
+                            this.player.onGround = true;
+                            // Move player with platform
+                            this.player.y += obstacle.velY;
+                        }
+                    }
+                    
+                    // Obstacle collision with player
+                    if (this.player.x < obstacle.x + obstacle.width &&
+                        this.player.x + this.player.width > obstacle.x &&
+                        this.player.y < obstacle.y + obstacle.height &&
+                        this.player.y + this.player.height > obstacle.y) {
+                        
+                        if (obstacle.type === 'pipe' && this.player.velY > 0 && this.player.y < obstacle.y - 5) {
+                            // Can jump on top of pipes
+                            this.player.y = obstacle.y - this.player.height;
+                            this.player.velY = 0;
+                            this.player.onGround = true;
+                        } else if (obstacle.type === 'movingPlatform' && this.player.velY > 0 && this.player.y < obstacle.y - 5) {
+                            // Already handled above
+                            continue;
+                        } else if (obstacle.type === 'fireball') {
+                            // Fireball collision - more forgiving
+                            if (this.player.velY > 0 && this.player.y < obstacle.y - 5) {
+                                // Can destroy fireball by jumping on it
+                                this.obstacles.splice(i, 1);
+                                this.player.velY = -10;
+                                this.score += 75;
+                                this.createParticles(obstacle.x, obstacle.y, '#FF4500');
+                            } else {
+                                // Hit by fireball
+                                this.gameOver();
+                            }
+                        } else {
+                            // Hit obstacle - game over (spikes, etc.)
+                            this.gameOver();
+                        }
+                    }
+                }
+            }
+
+            gameLoop() {
+                if (this.gameState === 'playing') {
+                    this.handleInput();
+                    this.generateWorld();
+                    this.updatePlayer();
+                    this.updateEnemies();
+                    this.updateCoins();
+                    this.updateObstacles();
+                    this.updateParticles();
+                }
+                
+                this.render();
+                requestAnimationFrame(() => this.gameLoop());
+            }
+        }
+
+        // Start the game
+        window.addEventListener('load', () => {
+            new MarioGame();
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'991ebf39141c47db',t:'MTc2MTAyODY1My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
